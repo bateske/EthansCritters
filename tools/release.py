@@ -46,6 +46,24 @@ CHGAME = pathlib.Path(os.environ.get("CHGAME_ROOT", ROOT.parent / "CHGame"))
 CHGAME_PY = CHGAME / "tools" / "chgame.py"
 BOARDS = {"rev0": "CHGame Rev0", "rev1": "CHGame Rev1 or Rev 1.5"}
 
+# The notes' "What's new", by version (a version not listed has none).
+CHANGES = {
+    "1.2": """\
+- **More microSD cards work.** The game sent the card its setup commands back to back,
+  without the short gap the SD specification asks for between a card's answer and the
+  next command. Most cards do not mind; a strict one (a SanDisk 32 GB among them) took
+  the commands misaligned and stopped answering, so the game said there was no card
+  while the SD menu read it fine. Found, fixed and tested on that card by Willems Davy
+  (joyrider3774) in PR #4.
+- **A card left switched on after CHSDtoUSB.** CHSDtoUSB turns on the card's checking
+  of a checksum the game does not send, and a card that stayed powered could keep it
+  on when the game started, and refuse it. The game now turns that checking off, as the
+  SD menu does.
+
+Nothing else changed: the same game, and the same `CRITTERS.DAT` as 1.1.
+""",
+}
+
 
 def sh(argv, capture=False, check=True):
     r = subprocess.run([str(a) for a in argv], cwd=str(ROOT), capture_output=capture, text=True)
@@ -65,12 +83,13 @@ def notes(v, cart, card_zips):
     img = max((SKETCH / "build" / b / "release" / "EthansCritters.ino.bin").stat().st_size for b in BOARDS)
     zips = "".join(f"| `{z.name}` ({z.stat().st_size / 1e6:.1f} MB) | The same for a {BOARDS[b]}, ready to copy: "
                    "unzip it onto the root of a FAT32 microSD card |\n" for b, z in card_zips.items())
+    new = f"## What's new in {v}\n\n{CHANGES[v]}\n" if v in CHANGES else ""
     return f"""# Ethan's Critters {v}
 
 A squire, one big swamp, six critter nests and a giant toad, for the CHGame
 handheld. Every pixel of the swamp is streamed off the SD card while you play.
 
-## Download
+{new}## Download
 
 | File | What it is |
 |---|---|
