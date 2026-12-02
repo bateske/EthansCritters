@@ -1,0 +1,34 @@
+From 9b50f21e3537f95836d757e3ab98a2201f72c1ce Mon Sep 17 00:00:00 2001
+From: willems davy <joyrider3774@hotmail.com>
+Date: Fri, 9 Oct 2026 03:53:26 +0200
+Subject: [PATCH] CHSd: send 8 idle clocks before each command, so more microSD
+ cards work and it follows the specification
+
+---
+ .../board/arduino/CHGame/libraries/CHSd/src/SdSpi.cpp    | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/platform/board/arduino/CHGame/libraries/CHSd/src/SdSpi.cpp b/platform/board/arduino/CHGame/libraries/CHSd/src/SdSpi.cpp
+index 0f2c823..6c6cb0a 100644
+--- a/platform/board/arduino/CHGame/libraries/CHSd/src/SdSpi.cpp
++++ b/platform/board/arduino/CHGame/libraries/CHSd/src/SdSpi.cpp
+@@ -80,7 +80,16 @@ static uint8_t wait(bool tok) {
+ // bit. Only CMD0 and CMD8 are checked by a card in SPI mode (CRC is left
+ // off): their CRCs are the two constants. R1 arrives within 8 bytes; bit 7
+ // set means nothing answered.
++//
++// One idle byte goes first: the SD spec's N_RC, at least 8 clocks between a
++// response and the next command (Physical Layer Simplified Specification,
++// SPI mode timing, 7.5). Many cards do without it; a strict one (a SanDisk
++// 32 GB, "SK32G") is still finishing its last response, takes the command
++// misaligned (CMD0 answered 01, then C1 7F, then every answer 6 bits off)
++// and stops answering until it loses power. The bootloader's sd.c does the
++// same. It costs one byte per command, not per block.
+ static uint8_t cmd(uint8_t c, uint32_t arg) {
++    xfer(0xFF);
+     xfer((uint8_t)(0x40 | c));
+     for (int sh = 24; sh >= 0; sh -= 8) xfer((uint8_t)(arg >> sh));
+     xfer(c == 8 ? 0x87 : 0x95);
+-- 
+2.53.0.windows.1
+

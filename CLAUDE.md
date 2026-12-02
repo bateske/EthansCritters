@@ -75,7 +75,12 @@ Python 3.13 with Pillow, pyserial and ziglang (the simulator's compiler is
 5. **Library changes go in `chgame/` as listed patches.** Additive only
    (new functions/files), so other games' images do not change; record each in
    `chgame/PATCHES.md`. CHSd's `read()`, `wait()` and `Fat.cpp` must stay
-   byte-identical (the SD games have tens of bytes to spare).
+   byte-identical (the SD games have tens of bytes to spare). That is for
+   our own changes: upstream's own fixes to vendored files are taken as
+   backports even when they change our image (P6-P8), and before a release
+   upstream's log for the vendored paths is gone through (PATCHES.md,
+   "Upstream's own fixes"). The game builds `chgame/`'s libraries, never
+   the board package's, so a newer board package brings no library fix.
 6. **Identifiers:** config prefix `ECRT_`, `save::magic("ECRT")`,
    `dbg::begin("ECRT ...")`, chdrive `IDENT = "ECRT"`, package `CRITTERS.CHG`,
    card file `CRITTERS.DAT` (8.3, card root).
@@ -906,6 +911,13 @@ frame and DISPON, TIM2); RAM 17,800 B both. Debug: rev0 50,868 B with
 0.4.0's core; **rev1's lean debug build does not fit (48 B over 50,944)**,
 so no scripts run on a Rev1 until a diet. Nothing measured on a Rev1 board
 yet: the board numbers above are all Rev0's.
+
+**The card fixes (2026-12-02, P7 and P8, upstream's):** one idle byte
+before each SD command (N_RC; PR #4, a strict SanDisk 32 GB showed no
+card) and CMD59 (CRC checking off, for a card left powered after
+CHSDtoUSB). Release rev0 50,200 B, rev1 50,280 B (+20 each), rev0 debug
+50,884 B, rev1 debug 64 B over; RAM unchanged. `ec test` runs CHSd's
+card-model test on both boards (`spi`, `spi_rev1`). Not in v1.0 or v1.1.
 
 ## The device
 
